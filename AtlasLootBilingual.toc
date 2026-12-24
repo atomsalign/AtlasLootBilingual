@@ -2,7 +2,7 @@
 ## Title: AtlasLoot |cffbbbbbbBilingual|r
 ## Notes: Chinese item names for AtlasLoot. Link items to Chinese players and search by Chinese name.
 ## Author: Monza
-## Version: 1.0.0
+## Version: 1.1.0
 ## Dependencies: AtlasLoot
 ## SavedVariables: AtlasLootBilingualDB
 Names.lua

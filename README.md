@@ -7,9 +7,10 @@ This addon needs [AtlasLoot by Otari98](https://github.com/Otari98/AtlasLoot). I
 ## What it does
 
 - Click 中文 at the top of an AtlasLoot page. Every item name switches to Chinese. Click EN to switch back.
-- Shift-click an item to link it. In Chinese mode, the Chinese name follows the link: [Ironfoe] (铁怒). The link stays a normal link, so everyone gets the item tooltip.
+- Shift-click an item to link it. In Chinese mode, the link shows the Chinese name: [反对者]. Everyone who clicks it gets the item tooltip.
+- /alb link switches to English links with the Chinese name behind them: [Ironfoe] (反对者). Use this when your server blocks Chinese links. Type it again to switch back.
 - Type a Chinese item name in the AtlasLoot search box. It finds the item, also with part of a name.
-- /alb switches the language too.
+- /alb switches the language.
 
 Your client needs a font with Chinese characters to show the Chinese names.
 

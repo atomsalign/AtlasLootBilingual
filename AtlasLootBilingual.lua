@@ -1,7 +1,7 @@
 -- AtlasLoot Bilingual: Chinese item names for AtlasLoot, for groups with
 -- Chinese and English players. Click 中文 on an AtlasLoot page to show the
--- Chinese names. Shift-click an item to post its normal link with the
--- Chinese name after it. Type a Chinese name in the search box to find it.
+-- Chinese names. Shift-click an item to link it with its Chinese name.
+-- Type a Chinese name in the search box to find it.
 
 local NAMES = AtlasLootBilingual_Names
 local realGetItemInfo = GetItemInfo
@@ -59,10 +59,32 @@ local function Refresh()
   end
 end
 
--- Insert " (中文)" after a link that AtlasLoot just put in the chat box
-local function AppendChinese(zh)
+-- Chat links -----------------------------------------------------------------------
+
+-- the open chat box, or nil
+local function ChatBox()
   local box = WIM_EditBoxInFocus or ChatFrameEditBox
-  if zh and box and box:IsVisible() then box:Insert(" (" .. zh .. ")") end
+  if box and box:IsVisible() then return box end
+end
+
+-- Run click(), which makes AtlasLoot insert a link in the chat box, and put
+-- the Chinese name inside that link: [反对者]. The item ID stays the same, so
+-- the link works for everyone. With /alb link: [Ironfoe] (反对者).
+local function LinkInChinese(box, zh, click)
+  if AtlasLootBilingualDB.nameAfterLink then
+    click()
+    box:Insert(" (" .. zh .. ")")
+    return
+  end
+  local own = rawget(box, "Insert")
+  local insert = box.Insert
+  box.Insert = function(self, text)
+    text = string.gsub(text, "|h%[.-%]|h", function() return "|h[" .. zh .. "]|h" end)
+    insert(self, text)
+  end
+  local ok, err = pcall(click)
+  box.Insert = own
+  if not ok then error(err) end
 end
 
 -- Toggle button --------------------------------------------------------------------
@@ -125,27 +147,34 @@ local function Hook()
   AtlasLoot.ItemButton_OnClick = function(self, button)
     local english = self.bilingualEnglish
     local zh = On() and self.itemID and ChineseFor(self.itemID)
+    local box = zh and IsShiftKeyDown() and ChatBox()
+    -- without an open chat box AtlasLoot posts the item itself, with the
+    -- button text as the name: leave that Chinese for a Chinese link
+    local post = zh and IsShiftKeyDown() and not box and tonumber(self.itemID)
+      and not AtlasLootBilingualDB.nameAfterLink
     local chinese
-    if zh and english then
+    if zh and english and not post then
       chinese = self._Name:GetText()
       self._Name:SetText(english)
     end
-    local box = WIM_EditBoxInFocus or ChatFrameEditBox
-    local linking = zh and IsShiftKeyDown() and box and box:IsVisible()
-    origClick(self, button)
+    if box then
+      LinkInChinese(box, zh, function() origClick(self, button) end)
+    else
+      origClick(self, button)
+    end
     if chinese and self._Name:GetText() == english then self._Name:SetText(chinese) end
-    if linking then AppendChinese(zh) end
   end
 
   -- items inside containers (icon grids)
   local origContainer = AtlasLoot.ContainerItem_OnClick
   AtlasLoot.ContainerItem_OnClick = function(self, button)
     local zh = On() and self.itemID and ChineseFor(self.itemID)
-    local box = WIM_EditBoxInFocus or ChatFrameEditBox
-    local linking = zh and IsShiftKeyDown() and button == "LeftButton" and box and box:IsVisible()
-      and GetItemInfo(self.itemID)
-    origContainer(self, button)
-    if linking then AppendChinese(zh) end
+    local box = zh and IsShiftKeyDown() and button == "LeftButton" and GetItemInfo(self.itemID) and ChatBox()
+    if box then
+      LinkInChinese(box, zh, function() origContainer(self, button) end)
+    else
+      origContainer(self, button)
+    end
   end
 
   -- search: a query with Chinese characters matches the Chinese names
@@ -178,7 +207,14 @@ f:SetScript("OnEvent", function()
 end)
 
 SLASH_ATLASLOOTBILINGUAL1 = "/alb"
-SlashCmdList["ATLASLOOTBILINGUAL"] = function()
+SlashCmdList["ATLASLOOTBILINGUAL"] = function(msg)
+  if string.lower(msg or "") == "link" then
+    local after = not AtlasLootBilingualDB.nameAfterLink
+    AtlasLootBilingualDB.nameAfterLink = after or nil
+    Print(after and "Links show the English name, with the Chinese name after the link."
+      or "Links show the Chinese name.")
+    return
+  end
   Toggle()
   Print(On() and "Chinese item names on." or "English item names on.")
 end
